@@ -1,0 +1,101 @@
+[
+  {
+    "code": "ARKI_SCHEDULE_E001",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "A schedule definition has an invalid name, timing or configuration.",
+    "fix": "Correct the schedule name, timing and configuration reported by the error; trigger only registered schedules.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:11"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E002",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "Two schedules use the same name in one schedule plugin.",
+    "fix": "Give each schedule a unique name within the schedule plugin.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:17"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E003",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "Retired code for a schedule handler that threw during execution.",
+    "fix": "Inspect the schedule handler failure and repair its private cause before triggering again; this legacy code is no longer emitted by the runtime.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:23"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E004",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "Retired code for a lock provider that failed to acquire a schedule lock.",
+    "fix": "Inspect the lock provider and restore lock acquisition before triggering again; current runtimes return schedule.lock_failed instead.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:29"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E005",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "A durable schedule has no durable backend.",
+    "fix": "Mount durableScheduler from",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:35"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E006",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "A feature-owned schedule (`schedules(needs, defs)`) declared `durable: true`.",
+    "fix": "Remove durable: true from the feature-owned schedule or declare a driver-context durable schedule.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:40"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E007",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "`clock: 'host'` combined with a durable schedule or backend: two clocks would fire it.",
+    "fix": "Use the scheduler clock with durable schedules, or remove the durable backend and durable declarations when the host owns timing.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:45"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E008",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "`composeSchedules` names a schedule the scheduler service does not run.",
+    "fix": "Compose the same mounted features and an app scheduler that serves their schedules.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:50"
+  },
+  {
+    "code": "ARKI_SCHEDULE_E009",
+    "package": "@arki/schedule",
+    "kind": "thrown",
+    "what": "A schedule declared `lock`, but the feature has no `locks` service to take it from.",
+    "fix": "Provide the feature with the locks service from",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:55"
+  },
+  {
+    "code": "schedule.durable_start_failed",
+    "package": "@arki/schedule",
+    "kind": "failure",
+    "what": "The durable backend refused to register the durable schedules, so none of them will run.",
+    "fix": "Restore the durable backend (for BullMQ, the Redis connection) and start the runtime again.",
+    "verify": "bun run test -- src/schedule.test.ts",
+    "source": "src/errors.ts:92"
+  },
+  {
+    "code": "schedule.lock_failed",
+    "package": "@arki/schedule",
+    "kind": "failure",
+    "what": "The lock provider refused execution; the original provider error remains private.",
+    "fix": "Inspect the lock provider before triggering this schedule again.",
+    "verify": "bun run test -- src/schedule.test.ts src/outcomes.test.ts src/feature-schedules.test.ts src/schedule-locks.test.ts",
+    "source": "src/errors.ts:81"
+  }
+]
