@@ -1,9 +1,7 @@
 type JsonValue = string | number | boolean | null | JsonValue[] | {
     [key: string]: JsonValue;
 };
-type JsonObject = {
-    [key: string]: JsonValue;
-};
+type JsonObject = Record<string, JsonValue>;
 type ScheduleActionLike = {
     readonly id: string;
     readonly plugin: string;

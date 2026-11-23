@@ -1,5 +1,7 @@
-import type { Span } from '@opentelemetry/api';
+import type { Context, Span } from '@opentelemetry/api';
 import { context, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
+
+import { isFault } from '@arki/failure';
 
 import type { ScheduleRunResult } from './runtime.js';
 
@@ -12,16 +14,24 @@ export function observe<T>(operation: () => T): T | undefined {
   }
 }
 
-/** One execution boundary; payloads, lock keys and private causes are never attributes. */
-export async function observeSchedule(name: string, run: () => Promise<ScheduleRunResult>): Promise<ScheduleRunResult> {
+/**
+ * One execution boundary; payloads, lock keys and private causes are never attributes.
+ * `parent` is the context the span starts under: the caller's active context when omitted (a `trigger`),
+ * `ROOT_CONTEXT` for a tick the runtime fires itself, so the tick starts a new trace.
+ */
+export async function observeSchedule(
+  name: string,
+  run: () => Promise<ScheduleRunResult>,
+  parent?: Context,
+): Promise<ScheduleRunResult> {
   const started = performance.now();
   const span: Span | undefined = observe(() =>
-    trace.getTracer('@arki/schedule').startSpan('schedule.run', { attributes: { 'schedule.name': name } }),
+    trace.getTracer('@arki/schedule').startSpan('schedule.run', { attributes: { 'schedule.name': name } }, parent),
   );
   let pending: Promise<ScheduleRunResult> | undefined;
   if (span !== undefined) {
     observe(() =>
-      context.with(trace.setSpan(context.active(), span), () => {
+      context.with(trace.setSpan(parent ?? context.active(), span), () => {
         pending = run();
       }),
     );
@@ -30,9 +40,20 @@ export async function observeSchedule(name: string, run: () => Promise<ScheduleR
   pending ??= run();
   try {
     const result = await pending;
-    const failed = result.status === 'refused' || result.status === 'handler-failed' || result.status === 'lock-failed';
+    const failure =
+      result.status === 'refused'
+        ? result.failure
+        : result.status === 'handler-failed' || result.status === 'lock-failed'
+          ? result.cause
+          : undefined;
     observe(() => span?.setAttribute('schedule.outcome', result.status));
-    observe(() => span?.setStatus({ code: failed ? SpanStatusCode.ERROR : SpanStatusCode.OK }));
+    // A failure always sets `failure.code`. Only a fault (5xx) sets the error status: an expected
+    // refusal (4xx) is an answer, not an error, so its status stays unset.
+    if (failure === undefined) observe(() => span?.setStatus({ code: SpanStatusCode.OK }));
+    else {
+      observe(() => span?.setAttribute('failure.code', failure.code));
+      if (isFault(failure)) observe(() => span?.setStatus({ code: SpanStatusCode.ERROR }));
+    }
     observe(() =>
       metrics
         .getMeter('@arki/schedule')

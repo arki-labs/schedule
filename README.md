@@ -1,4 +1,4 @@
-Read-only mirror of `@arki/schedule` v0.1.1. Source and issues: arki-labs/arki. Docs: https://arki.dev/packages/schedule. Published 2026-11-02 with provenance https://www.npmjs.com/package/@arki/schedule/v/0.1.1#provenance.
+Read-only mirror of `@arki/schedule` v0.2.0. Source and issues: arki-labs/arki. Docs: https://arki.dev/packages/schedule. Published 2026-11-23 with provenance https://www.npmjs.com/package/@arki/schedule/v/0.2.0#provenance.
 
 # @arki/schedule
 
@@ -54,9 +54,21 @@ ran: 3 rows
 
 `@arki/schedule` ships TypeScript source, so it needs Bun or a bundler. It does not run as plain Node from `node_modules`.
 
-The in-process runtime uses timers and runs on Node 22.12 or newer and Bun. Durable schedules also need Redis, through `@arki/queue`. With `clock: 'host'` the runtime arms no timers, and the host calls `trigger`.
+The in-process runtime uses timers and runs on Node 22.12 or newer, Bun and Deno. Durable schedules also need Redis, through `@arki/queue`. With `clock: 'host'` the runtime arms no timers, and the host calls `trigger`.
 
 Debug logs use the `arki:schedule` category. Show them with `DEBUG=arki:schedule`.
+
+<!-- runtimes:start -->
+
+| Runtime | Result | Version tested | Date (UTC) |
+| ------- | ------ | -------------- | ---------- |
+| node    | pass   | v22.13.1       | 2026-11-05 |
+| bun     | pass   | 1.4.2          | 2026-11-05 |
+| deno    | pass   | 2.9.8          | 2026-11-05 |
+| browser | n/a    | -              | 2026-11-05 |
+| hermes  | n/a    | -              | 2026-11-05 |
+
+<!-- runtimes:end -->
 
 ## Steps and arounds
 
@@ -147,6 +159,20 @@ for (const result of await Promise.all([first, second])) {
 
 await runtime.stop();
 ```
+
+## Observability
+
+Spans (OpenTelemetry API only, tracer `@arki/schedule`; nothing is exported until the app configures an SDK):
+
+| Span           | When                                                                                     | Attributes                                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schedule.run` | each scheduling attempt: a timer fire, a durable fire or `trigger(name)`, skips included | `schedule.name`, `schedule.outcome` (`ran`, `refused`, `skipped-overlap`, `skipped-lock`, `handler-failed`, `lock-failed`, `unavailable`), `failure.code` on a refusal or failure |
+
+Only a fault (status 500 or higher, such as a handler defect) sets error status; an expected refusal leaves it unset. A tick the runtime fires itself (an `every` timer, a cron tick or a durable fire) starts a new trace, so it never joins the trace that started the app. `trigger(name)` nests under the caller's span. In a Dot app, the usecase a schedule handler calls nests under `schedule.run`. Handler payloads, lock keys and private causes are never recorded.
+
+Metrics: `schedule.run.duration` (histogram, ms; `schedule.outcome`). The runtime's `handlerFailures`, `lockContention`, `lockFailures` and `lockLost` are plain counters on the runtime object, not OpenTelemetry metrics.
+
+Not instrumented: the lock calls — `@arki/lock` spans them (`lock.*`). Declarations and cron parsing are pure computation.
 
 ## Limits
 

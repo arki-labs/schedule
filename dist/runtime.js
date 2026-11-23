@@ -1,3 +1,4 @@
+import { ROOT_CONTEXT } from '@opentelemetry/api';
 import { Cron } from 'croner';
 import { z } from 'zod';
 import { isFailure, UnexpectedDefect } from '@arki/failure';
@@ -159,8 +160,17 @@ export function createScheduleRuntime(options) {
             return { name: schedule.name, status: 'lock-failed', cause };
         }
     }
-    function run(schedule) {
-        return observeSchedule(schedule.name, () => execute(schedule));
+    /** `parent` omitted: the run nests under the caller (`trigger`). */
+    function run(schedule, parent) {
+        return observeSchedule(schedule.name, () => execute(schedule), parent);
+    }
+    /**
+     * A tick the runtime fires itself (timer, cron, durable backend) starts a new trace. Its callback carries
+     * the async context that armed it (in Dot, the ended `dot.unit.start` span), and a background job is not
+     * part of app startup.
+     */
+    function runTick(schedule) {
+        return run(schedule, ROOT_CONTEXT);
     }
     async function execute(schedule) {
         if (stopped)
@@ -219,7 +229,7 @@ export function createScheduleRuntime(options) {
         return promise;
     }
     function track(schedule) {
-        void trackPromise(run(schedule));
+        void trackPromise(runTick(schedule));
     }
     function armEvery(schedule) {
         const every = schedule.every;
@@ -239,7 +249,7 @@ export function createScheduleRuntime(options) {
         armNext();
     }
     function durableRegistration(schedule) {
-        const runOnce = () => trackPromise(run(schedule));
+        const runOnce = () => trackPromise(runTick(schedule));
         if (schedule.cron !== undefined) {
             return [
                 {

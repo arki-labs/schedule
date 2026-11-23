@@ -1,6 +1,6 @@
 {
   "name": "@arki/schedule",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Typed schedules for TypeScript: cron and interval handlers that run in process or on a durable queue backend, with locks and honest run results.",
   "license": "MIT",
   "repository": {
@@ -66,16 +66,16 @@
     "package.json"
   ],
   "dependencies": {
-    "@arki/failure": "0.3.0",
-    "@arki/lock": "0.2.1",
-    "@arki/log": "0.4.0",
-    "@arki/schema": "0.3.0",
+    "@arki/failure": "0.4.0",
+    "@arki/lock": "0.2.2",
+    "@arki/log": "0.4.1",
+    "@arki/schema": "0.3.1",
     "@opentelemetry/api": "^1.9.1",
     "croner": "^10.0.1",
     "zod": "4.6.5"
   },
   "peerDependencies": {
-    "@arki/dot": "^0.10.0",
+    "@arki/dot": "^0.11.0",
     "@orpc/contract": "^1.15.5",
     "@orpc/server": "^1.15.5"
   },
@@ -95,5 +95,12 @@
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "arki": {
+    "runtimes": [
+      "node",
+      "bun",
+      "deno"
+    ]
   }
 }
