@@ -1,4 +1,4 @@
-Read-only mirror of `@arki/schedule` v0.2.0. Source and issues: arki-labs/arki. Docs: https://arki.dev/packages/schedule. Published 2026-11-23 with provenance https://www.npmjs.com/package/@arki/schedule/v/0.2.0#provenance.
+Read-only mirror of `@arki/schedule` v0.2.1. Source and issues: arki-labs/arki. Docs: https://arki.dev/packages/schedule. Published 2026-12-01 with provenance https://www.npmjs.com/package/@arki/schedule/v/0.2.1#provenance.
 
 # @arki/schedule
 
